@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IP地址查询</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background:#f5f7fa; padding:16px; }
+.container { max-width:600px; margin:0 auto; }
+h1 { font-size:28px; font-weight:900; letter-spacing:3px; text-align:center; color:#e74c3c; margin-bottom:18px; }
+.card { background:#fff; border-radius:12px; padding:18px; margin-bottom:14px; box-shadow:0 2px 10px rgba(0,0,0,.08); }
+label { display:block; font-size:14px; color:#555; margin-bottom:6px; font-weight:600; }
+select { width:100%; padding:11px 14px; border:1px solid #ddd; border-radius:8px; font-size:16px; outline:none; background:#fff; -webkit-appearance:none; appearance:none; }
+select:focus { border-color:#3498db; }
+.result { text-align:center; padding:16px; background:#ecf0f1; border-radius:8px; margin-top:14px; }
+.result .ip { font-size:24px; font-weight:700; color:#2c3e50; cursor:pointer; letter-spacing:1px; }
+.result .ip:hover { color:#3498db; }
+.result .hint { font-size:12px; color:#999; margin-top:5px; }
+.note { background:#fff; border-radius:12px; padding:18px; margin-bottom:14px; box-shadow:0 2px 10px rgba(0,0,0,.08); }
+.note h3 { font-size:15px; color:#555; margin-bottom:10px; }
+.note p { font-size:14px; color:#666; line-height:2; }
+.err { background:#fff4f4; border:1px solid #f5c6cb; color:#c0392b; padding:14px; border-radius:8px; font-size:13px; line-height:1.7; }
+.toast { position:fixed; top:20px; left:50%; transform:translateX(-50%); background:#333; color:#fff; padding:10px 20px; border-radius:8px; display:none; z-index:999; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>佳哥爱世人</h1>
+  <div class="card">
+    <label>📍 选择站点</label>
+    <select id="personSelect"><option value="">-- 请选择站点 --</option></select>
+    <label style="margin-top:12px;">📱 选择终端</label>
+    <select id="deviceSelect"><option value="">-- 请选择终端 --</option></select>
+    <div class="result" id="resultBox" style="display:none;">
+      <div class="ip" id="fullIp"></div>
+      <div class="hint">点击IP复制</div>
+    </div>
+  </div>
+  <!-- 📝 文字区 —— 直接改下面的内容 -->
+  <div class="note">
+    <h3>📝 备注</h3>
+    <p>VNC密码 hm 6个1 123456 新站:qwer1234</p>
+    <p>SC密码 13585939 000000 御桥莲溪为TVM账号</p>
+    <p>江浦和公园TVM设备设备号再加10</p>
+    <p>===今日8888密码===</p>
+    <iframe src="http://payafc.hmmachine.com/mima" width="100%" height="70" frameborder="0"></iframe>
+    <p style="font-size:13px;color:#999;">若上方密码区空白，<a href="http://payafc.hmmachine.com/mima" target="_blank" rel="noopener noreferrer" style="color:#3498db;">点此打开8888密码页</a></p>
+    <p>TVM账号 公园:11241401 2497 江浦8:10843401 6128</p>
+    <p>               莲溪:11347401 499863 周浦:11800401 255895</p>
+    <p>预留字段</p>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// 📦 数据区，在这里修改
+var IP_DATA = {
+  "persons": {
+    "康文": "172.24.172",
+    "呼兰": "172.24.171",
+    "爱辉": "172.24.170",
+    "江扬": "172.24.169",
+    "长西": "172.24.168",
+    "通南": "172.24.167",
+    "长南": "172.24.166",
+    "殷高": "172.24.165",
+    "财大": "172.24.164",
+    "复旦": "172.24.163",
+    "抚顺": "172.24.161",
+    "江浦": "172.24.43",
+    "公园": "172.28.41",
+    "平凉": "172.24.158",
+    "丹阳": "172.24.157",
+    "民生": "172.24.155",
+    "杨高": "172.24.154",
+    "迎春": "172.24.153",
+    "2龙阳": "172.18.26",
+    "7龙阳": "172.23.52",
+    "18龙阳": "172.24.152",
+    "芳心": "172.24.151",
+    "北中": "172.24.150",
+    "莲溪": "172.29.47",
+    "御桥": "172.27.59",
+    "康桥": "172.24.147",
+    "周浦": "172.24.146",
+    "繁荣": "172.24.145",
+    "沈梅": "172.24.144",
+    "鹤涛": "172.24.143",
+    "下沙": "172.24.142",
+    "航头": "172.24.141"
+  },
+  "devices": {
+    "V01": "181",
+    "V02": "182",
+    "V03": "183",
+    "V04": "184",
+    "V05": "185",
+    "V06": "186",
+    "V07": "187",
+    "V08": "188",
+    "V09": "189",
+    "V10": "190",
+    "V11": "191",
+    "V12": "192",
+    "V13": "193",
+    "V14": "194",
+    "V15": "195",
+    "V16": "196",
+    "V17": "197",
+    "V18": "198",
+    "V19": "199",
+    "V20": "200"
+  }
+};
+
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  t.innerHTML = msg;
+  t.style.display = 'block';
+  setTimeout(function(){ t.style.display = 'none'; }, 1500);
+}
+
+// 使用innerHTML字符串渲染下拉，微信X5完美兼容；下拉文本只展示名称，不带数字符号
+function fillSelectByHtml(sel, obj){
+  let html = sel.innerHTML; //保留默认的"--请选择--"
+  for(let key in obj){
+    if (!obj.hasOwnProperty(key)) continue;
+    // 下拉展示文字：只输出key（中文 / V01），不带任何括号、IP数字
+    html += `<option value="${key}">${key}</option>`;
+  }
+  sel.innerHTML = html;
+}
+
+function init(){
+  var persons = IP_DATA.persons || {};
+  var devices = IP_DATA.devices || {};
+  var ps = document.getElementById('personSelect');
+  var ds = document.getElementById('deviceSelect');
+  if(!ps || !ds){
+    showToast("DOM获取失败");
+    return;
+  }
+
+  fillSelectByHtml(ps, persons);
+  fillSelectByHtml(ds, devices);
+
+  function updateIp() {
+    var p = ps.value, d = ds.value;
+    var box = document.getElementById('resultBox');
+    if (p && d) {
+      document.getElementById('fullIp').innerText = persons[p] + '.' + devices[d];
+      box.style.display = 'block';
+    } else {
+      box.style.display = 'none';
+    }
+  }
+  ps.onchange = updateIp;
+  ds.onchange = updateIp;
+
+  //复制兼容
+  function copyTxt(txt) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function(){ showToast('已复制'); }, function(){ legacyCopy(txt); });
+    } else {
+      legacyCopy(txt);
+    }
+  }
+  function legacyCopy(txt) {
+    var ta = document.createElement('textarea');
+    ta.value = txt;
+    ta.style.position = 'fixed';
+    ta.style.top = '-9999px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    try {
+      var ok = document.execCommand('copy');
+      showToast(ok ? '已复制' : '复制失败，请手动复制');
+    }catch(e){
+      showToast('复制失败，请手动记下：' + txt);
+    }
+    document.body.removeChild(ta);
+  }
+  document.getElementById('fullIp').onclick = function() {
+    var t = this.innerText;
+    if (t) copyTxt(t);
+  };
+}
+
+// 微信双重保险：DOM就绪 + 延时
+if(document.readyState === "loading"){
+  document.addEventListener("DOMContentLoaded", function(){
+    setTimeout(init, 150);
+  });
+}else{
+  setTimeout(init,150);
+}
+</script>
+</body>
+</html>
